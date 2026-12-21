@@ -1,8 +1,8 @@
 [project]
-name = "community-provider-template"
+name = "tandem"
 version = "0.0.0"
-description = "A community provider for Music Assistant"
-license = "Apache-2.0"
+description = "Tandem audiobooks in Music Assistant"
+license = "AGPL-3.0-only"
 requires-python = ">=3.14"
 dependencies = []
 
@@ -86,6 +86,22 @@ warn_unreachable = true
 warn_unused_configs = true
 warn_unused_ignores = true
 
+[[tool.mypy.overrides]]
+# the tests stand in for parts of the server with small fakes, typed only as far as they help
+module = ["tests.*"]
+disable_error_code = [
+  "arg-type",
+  "assignment",
+  "index",
+  "misc",
+  "no-any-return",
+  "override",
+  "return-value",
+  "type-arg",
+  "union-attr",
+  "unused-ignore",
+]
+
 [tool.ruff]
 line-length = 100
 target-version = "py314"
@@ -129,6 +145,8 @@ convention = "pep257"
 [tool.ruff.lint.per-file-ignores]
 # command line scripts
 "scripts/**" = ["INP001", "T201"]
+# tests: the name says what a test checks, and they reach into the provider on purpose
+"tests/**" = ["ANN001", "ANN201", "ARG001", "D1", "DTZ001", "FBT001", "FBT002", "FBT003", "TC002", "PLR0913", "PLR0917", "PT011", "PT018", "SLF001"]
 
 [tool.ruff.lint.flake8-pytest-style]
 fixture-parentheses = false
