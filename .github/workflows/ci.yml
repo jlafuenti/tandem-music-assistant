@@ -41,8 +41,13 @@ jobs:
   # the checks every release gets in the catalog: the manifest, the requirements against a
   # channel and loading the provider in the server image of that channel
   catalog:
-    name: Catalog checks
+    name: Catalog checks (${{ matrix.channel }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # nightly, and the stable channel the users of this provider are on
+        channel: [nightly, "2.11"]
     uses: music-assistant/community-catalog/.github/workflows/check-provider.yml@main
     with:
-      folder: example_music
-      channel: nightly
+      folder: tandem
+      channel: ${{ matrix.channel }}

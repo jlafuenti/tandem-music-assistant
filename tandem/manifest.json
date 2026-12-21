@@ -1,0 +1,13 @@
+{
+  "type": "music",
+  "domain": "tandem",
+  "stage": "beta",
+  "name": "Tandem",
+  "description": "Listen to the audiobooks in your Tandem library, resume where you left off, and keep your place in sync with Tandem.",
+  "codeowners": ["@jlafuenti"],
+  "provides": ["audiobook"],
+  "requirements": [],
+  "documentation": "https://github.com/jlafuenti/tandem-music-assistant#readme",
+  "support_url": "https://github.com/jlafuenti/tandem-music-assistant/issues",
+  "multi_instance": true
+}

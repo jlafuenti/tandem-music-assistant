@@ -1,0 +1,16 @@
+{
+  "config_entries": {
+    "tandem_url": {
+      "label": "Tandem URL",
+      "description": "The address you open Tandem at, e.g. https://tandem.example.com"
+    },
+    "tandem_api_key": {
+      "label": "API key",
+      "description": "Make one in Tandem under Account, Connected apps, Connect an app. One instance per Tandem account."
+    }
+  },
+  "manifest": {
+    "name": "Tandem",
+    "description": "Listen to the audiobooks in your Tandem library, resume where you left off, and keep your place in sync with Tandem."
+  }
+}

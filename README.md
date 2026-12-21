@@ -1,118 +1,156 @@
-# Music Assistant community provider template
+# Tandem for Music Assistant
 
-A community provider adds something to [Music Assistant](https://music-assistant.io) from a
-repository of its own, with its own documentation, support and releases. An administrator of a
-Music Assistant server installs it from the
-[community catalog](https://github.com/music-assistant/community-catalog).
+A [Music Assistant](https://music-assistant.io) music source that plays the audiobooks in your
+[Tandem](https://github.com/jlafuenti/Book-Sync) library on any speaker Music Assistant can reach,
+starts each book where you left off in Tandem, and saves your place back to Tandem while you
+listen. Pick the book up later in the Tandem app or the web reader and it opens at the spot the
+speaker stopped.
 
-This template holds a working music source, `example_music`, that plays a few test tones without
-an account or network, with its tests, a development container and CI.
+It talks to Tandem only through Tandem's public API, with a per-user API key. Nothing on the
+Tandem server has to change.
 
-## The rules
+**Status: beta.** This is a community provider: the Music Assistant project does not review,
+test or support it. Questions and bug reports go to
+[this repository's issues](https://github.com/jlafuenti/tandem-music-assistant/issues).
 
-A registry maintainer accepts a provider once, for what it does. A provider may do what the
-service's own app does for the user's account, reverse engineering included, but never more. The
-[community catalog rules](https://github.com/music-assistant/.github/blob/main/COMMUNITY_CATALOG_RULES.md)
-say exactly what is and is not accepted.
+## Requirements
 
-A provider that talks to a music service is a good client of it: a throttler in front of its API,
-the cache for what repeats, no new requests while the service asks to wait, and no walking of the
-service's catalogue for one user action. The
-[rules for providers that stream](https://contributors.music-assistant.io/providers/streaming-rules/)
-explain this with the helpers that do it.
+- **Music Assistant 2.11 or newer**, the first release with the community catalog.
+- **Tandem** new enough to have API keys (Account → Connected apps).
+- Music Assistant must be able to reach Tandem's URL for as long as you listen.
 
-## From template to a listed provider
+## Install
 
-You need [Docker](https://www.docker.com/products/docker-desktop/) and
-[VS Code](https://code.visualstudio.com/) with the Dev Containers extension, on Windows, macOS or
-Linux.
+1. In Music Assistant, open **Settings → Marketplace**, enable the **community catalog** and accept
+   its note (only an administrator can).
+2. Find **Tandem** and install it.
 
-1. **Use the template.** Click **Use this template**, create your repository and open it in
-   VS Code. Choose **Reopen in Container**; the first build downloads the server and takes a few
-   minutes.
-2. **Name your provider.** Its `domain` is the unique id of the provider in `manifest.json`, such
-   as `my_service`; it is not a domain name. It holds lower case letters, digits and underscores,
-   and no other provider may use it. In the terminal of VS Code:
+That works the same in the Home Assistant app and in Docker, and the provider stays installed
+across Music Assistant updates. New releases of this provider reach your server through the
+catalog; you do not copy any files.
 
-   ```sh
-   uv run python scripts/rename.py my_service
-   uv lock
-   ```
+## Set up
 
-   The script renames the folder and sets the domain in the manifest, the tests, the CI and
-   `pyproject.toml`. Then delete `scripts/rename.py`; it belongs to the template.
-   The provider may also be in a folder named `provider`, or in `providers/my_service` in a
-   repository with several providers; set `folder` in `.github/workflows/ci.yml` to that folder.
-3. **Write it.** In `manifest.json` and `strings.json`, set the name, the description, your GitHub
-   handle in `codeowners` and the address of your documentation. List in `provides` what the
-   provider offers whatever its settings or the user's account: media types such as `track` or
-   `radio`, or for a plugin its main features such as `audio_source` or `scrobble`. It is for
-   discovery only, such as the filters of the Marketplace; what the provider does always comes
-   from its code. The
-   [contributors site](https://contributors.music-assistant.io/providers/building-a-provider/)
-   explains how to build a provider.
+1. In Tandem, open **Account → Connected apps → Connect an app**, give the key a name such as
+   "Music Assistant", confirm your password, and copy the key (`tandem_…`). It is shown once.
+2. In Music Assistant, open **Settings → Music sources → Add → Tandem**.
+3. Enter the **Tandem URL** (the address you open Tandem at, e.g. `https://tandem.example.com`)
+   and the **API key**, and save. The provider checks both against Tandem right away and says on
+   the form if the URL does not answer or the key is refused.
+4. Check the source's **Access** setting. Music Assistant 2.11 gives every music source an owner,
+   and a source without one shows "Nobody can use this source" and an empty library. A source
+   restored from a backup, or carried over from an older Music Assistant, starts out that way:
+   set yourself as its owner.
+5. Music Assistant then imports your audiobooks into its library. The first import fetches each
+   book's chapter list, which Tandem reads from the file, so a large library takes a little while
+   the first time.
 
-   | Path | What it is |
-   |---|---|
-   | `my_service/__init__.py` | The provider. Its comments show where the real work goes. |
-   | `my_service/manifest.json` | Its type, domain, name, code owners and requirements ([all fields](https://contributors.music-assistant.io/providers/manifest/)). |
-   | `my_service/strings.json` | Its texts in English: the name, the description and the labels of its settings. |
-   | `my_service/translations/` | Its texts in other languages the server has, such as `nl.json`. |
-   | `my_service/icon.svg` | Its icon. Optional, as are `icon_dark.svg` and `icon_monochrome.svg`. |
+**One instance per person.** A key is one Tandem account, and positions are saved for that
+account. For a household, each person makes their own key in Tandem and adds their own Tandem
+source in Music Assistant, owned by their own Music Assistant user, so everyone sees their own
+books and keeps their own place. With more than one, Music Assistant names them
+"Tandem [username]".
 
-   The server's annotated templates (`_demo_music_provider`, `_demo_player_provider` and
-   `_demo_plugin_provider` in
-   [`music_assistant/providers`](https://github.com/music-assistant/server/tree/dev/music_assistant/providers))
-   list every method you can implement. A provider that asks the user for a login or another value
-   adds a [setup flow](https://contributors.music-assistant.io/providers/setup-flows/). The
-   provider runs inside the user's server: it never blocks and never writes into its own folder,
-   and its requirements install next to the server's packages, so use the versions the server
-   already has where you can.
-4. **Run it.** Run the task **Run Music Assistant** (Terminal > Run Task) or `scripts/run.sh`, or
-   press F5 to run it in the debugger. Open <http://localhost:8095>, create the first user, add
-   your provider under Settings > Music sources and play a track in the web player; speakers in
-   your network usually cannot reach a server inside the container. When the provider is not
-   offered there, the output of the server says why; when it fails to start, its entry in the
-   settings shows the error. Restart the server after a change to the code; delete `.data/` to
-   start over with an empty server. Without the container, on macOS or Linux with
-   [uv](https://docs.astral.sh/uv/) and ffmpeg 8 or newer: `uv sync`, then `scripts/run.sh`.
-5. **Test it.** `uv run pytest` checks the manifest, the texts, the requirements and the icon, and
-   boots a real server that loads the provider and asks it for a track. For your own tests,
-   `pytest_plugins = ["music_assistant.testing"]` in `tests/conftest.py` gives the fixture `mass`:
-   a started server that loads your repository, announces nothing on the network and listens only
-   on the local machine. What your provider asks of its service still goes out. Lint, type check
-   and spelling run on every commit once `uv run pre-commit install` has run (the container does
-   that). CI runs all of this and the checks the community catalog runs on every release. A check
-   that fails says exactly what is wrong;
-   [What a provider needs](https://github.com/music-assistant/community-catalog/blob/main/MAINTAINING.md#what-a-provider-needs)
-   lists the exact limits.
-6. **Publish a release:** a GitHub release, not a pre-release, whose tag is the version, such as
-   `v1.2.0`.
-7. **Submit it** with the form
-   [Submit a provider](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml).
-   It needs a public repository with an open source licence and a release that passes the checks.
-   The owner of the repository or a code owner in the manifest of its latest release submits it.
-   The result of the checks appears as a comment on the issue; a registry maintainer then decides
-   once about what the provider does. The
-   [registry's README](https://github.com/music-assistant/community-catalog#admission) has the
-   details.
+## How resume and progress work
 
-After admission, you release whenever you want: publish a GitHub release, and nothing else is
-needed. The registry looks for new releases once a night and offers each version to the channels
-it passes on: nightly, beta, and one per stable version such as stable 2.11. When a release fails,
-or a version stops loading on a channel, the registry opens an issue on its own repository that
-mentions you with the reason, and closes it by itself when a later release passes.
-[What the nightly test reports](https://contributors.music-assistant.io/providers/building-a-provider/#what-the-nightly-test-reports)
-has the details.
+- **Starting a book.** Right before playback Music Assistant asks Tandem for the position. For a
+  book that is **paired** with an ebook in Tandem, that is the pair's shared position, so it
+  includes reading you did in the ebook; for an audiobook on its own, it is the audiobook's
+  position. If Tandem has none, Music Assistant uses its own record, which for a book never
+  played starts at the beginning. When both exist, Music Assistant takes Tandem's if it was
+  saved more recently than its own, and otherwise the further of the two.
+- **While you listen.** Music Assistant reports progress every 30 seconds and when you pause,
+  stop or skip; each report is saved to Tandem. The first save after you press play also marks
+  the audiobook as what you were last doing, so the Tandem apps open that book in the player next
+  time; later saves only move the position.
+- **Finishing.** When Music Assistant says the book is fully played, Tandem marks it completed.
+  A "fully played" report far from the end, which a misbehaving speaker can send, is ignored.
+- **Marking unplayed.** "Mark as unplayed" in Music Assistant clears the completed flag in
+  Tandem. It does not move or delete the saved position: an API key cannot delete a position,
+  so reset it in Tandem if you want to start over.
+- **Somebody listened further elsewhere.** If Tandem already holds a newer position (you kept
+  reading on your phone), Tandem refuses the older one and the next report saves the live
+  position. Nothing is retried in the background.
+- **"In progress" in Music Assistant.** After each library sync, and every 5 minutes while the
+  provider is loaded, Tandem's positions are copied into Music Assistant's own play history: a
+  book you started on your phone or in the ebook (for a paired book) shows in Music Assistant's
+  "In progress" row, and a book finished in Tandem shows as played. This only reads from Tandem;
+  it never writes a position back or marks a book as what you were last doing. A book is
+  updated only when its Tandem position changed, and not when Music Assistant itself played it
+  more recently than Tandem's position was saved. Resetting a book's progress in Tandem
+  removes it from Music Assistant's history on the next copy, whether the book got there by this
+  copy or by playing it through Music Assistant.
+- Saved positions show **Music Assistant** as the device.
 
-## The server version
+## Limitations
 
-The server version you develop against is the `music-assistant` line in `pyproject.toml`: a release
-tag or a commit of the server after the `@`. To move to a release, run
-`uv run python scripts/server_pin.py 2.11.0` and then `uv lock`; the script also copies the
-requirements of the server's Sendspin provider, which the server starts at every boot. The
-workflow **Server pin** under Actions does the same, and pushes the move once the checks pass.
+- Audiobooks only: no podcasts, playlists, artists or search inside the provider (Music
+  Assistant's own library search covers the imported books). Authors and narrators are shown as
+  text, not as browsable artists.
+- Books Tandem holds as a folder of many tracks are not in Tandem's audiobook list, so they do
+  not appear here either.
+- Chapters are read when a book is first imported and re-read when its file changes; a chapter
+  title edited in Tandem shows up after the next library sync.
+- The ebook side is not touched: the readers work out their page from the audio position the next
+  time they open the book.
+- Playback is streamed from Tandem through Music Assistant: the Tandem server must be reachable
+  from Music Assistant for as long as you listen.
+
+## Security notes
+
+- The key is sent only in the `Authorization` header. It is never put in a URL, never logged and
+  never included in an error message.
+- Audio reaches Music Assistant's player pipeline through a small proxy route on Music
+  Assistant's own stream server. Each stream URL carries a random token that unlocks one
+  audiobook, expires when unused for six hours, and is discarded when the provider unloads; it is
+  not your API key and cannot reach anything else in Tandem.
+- What the key can reach in Tandem is fixed by the server: reading the audiobook library,
+  streaming audio and covers, and reading and saving that user's positions (see "API keys" in Tandem's API docs). It cannot change the account or reach any admin route.
+- Revoke the key in Tandem (Account → Connected apps) to cut Music Assistant off at once.
+
+## Troubleshooting
+
+- **"Tandem refused the API key" / the provider shows a login error (HTTP 401).** The key is
+  mistyped, expired, or revoked, or the account's password was changed or all devices were signed
+  out (both end every key). Make a new key and re-run the provider's setup in Music Assistant.
+- **HTTP 403.** The account must set a new password first (sign in to Tandem on the web once), or
+  the key was used for something it is not allowed to reach.
+- **"Could not reach Tandem".** Check the URL from inside the Music Assistant container, e.g.
+  `docker exec <music-assistant-container> python -c "import urllib.request; print(urllib.request.urlopen('https://tandem.example.com/api/health').status)"`.
+- **Tandem's books do not show up.** Check the source's **Access** setting (Set up, step 4).
+- **Books are listed but do not play.** Look for the Tandem provider's warnings in Music
+  Assistant's log. A line like `Tandem GET /api/files/audiobook/12 answered HTTP
+  404` means the file is missing on the Tandem server.
+
+## Development
+
+You need [uv](https://docs.astral.sh/uv/) and ffmpeg 8 or newer, or Docker and VS Code with the
+Dev Containers extension (the repository has a development container).
+
+```sh
+uv sync
+uv run pytest        # the tests, including a real Music Assistant server that loads the provider
+uv run ruff check .
+uv run mypy
+scripts/run.sh       # a Music Assistant server in dev mode with this provider, on port 8095
+```
+
+`tests/test_provider.py` boots the Music Assistant server pinned in `pyproject.toml` and adds the
+provider through its setup form against a fake Tandem (`tests/fake_tandem.py`): setup, library
+sync, the playlog import, streaming through the proxy route and writing progress back. The other
+tests cover the HTTP client, the mapping of Tandem's JSON, the progress rules, the stream proxy and
+the setup flow on their own. CI also runs the community catalog's checks against the nightly and
+the 2.11 channel.
+
+The server pin is the `music-assistant` line in `pyproject.toml`; move it with
+`uv run python scripts/server_pin.py <version>` and `uv lock`, or the **Server pin** workflow.
+
+## Releasing
+
+Publish a GitHub release (not a pre-release) whose tag is the version, such as `v1.0.1`. The
+community catalog picks it up overnight, checks it against each channel and offers it where it
+passes.
 
 ## Licence
 
-Apache-2.0, like Music Assistant. You may choose another open source licence for your provider.
+AGPL-3.0, like Tandem. See [LICENSE](LICENSE).
